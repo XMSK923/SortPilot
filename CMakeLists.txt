@@ -14,9 +14,15 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_PREFIX_PATH "C:/Qt/6.12.1/msvc2022_64")
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
 
+# Enable Qt resource compilation
+set(CMAKE_AUTORCC ON)
+
 # Create the application
 add_executable(SortPilot
     src/main.cpp
+    src/ui/main_window.h
+    src/ui/main_window.cpp
+    resources/resources.qrc
 )
 
 # Link Qt Widgets

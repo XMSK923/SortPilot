@@ -1,21 +1,51 @@
+
 #include <QApplication>
-#include <QLabel>
-#include <QMainWindow>
+#include <QFontDatabase>
+#include <QDebug>
+#include <QScreen>
+
+#include "ui/main_window.h"
 
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
 
-    QMainWindow window;
+    // Load application fonts
+    const int monaSansId =
+        QFontDatabase::addApplicationFont(":/fonts/MonaSans.ttf");
 
-    window.setWindowTitle("SortPilot");
-    window.resize(1000, 650);
+    const int commissionerId =
+        QFontDatabase::addApplicationFont(":/fonts/Commissioner.ttf");
 
-    QLabel *label = new QLabel("Welcome to SortPilot!");
+    const int sourceCodeProId =
+        QFontDatabase::addApplicationFont(":/fonts/SourceCodePro.ttf");
 
-    label->setAlignment(Qt::AlignCenter);
+    qDebug() << "Mona Sans:" << QFontDatabase::applicationFontFamilies(monaSansId);
+    qDebug() << "Commissioner:" << QFontDatabase::applicationFontFamilies(commissionerId);
+    qDebug() << "Source Code Pro:" << QFontDatabase::applicationFontFamilies(sourceCodeProId);
 
-    window.setCentralWidget(label);
+    if (monaSansId == -1 ||
+        commissionerId == -1 ||
+        sourceCodeProId == -1)
+    {
+        qWarning() << "One or more application fonts failed to load.";
+    }
+
+    app.setFont(QFont("Commissioner"));
+
+    MainWindow window;
+
+    // Center the window using its frame dimensions
+    if (QScreen *screen = QGuiApplication::primaryScreen())
+    {
+        const QRect available = screen->availableGeometry();
+        const QSize frameSize = window.frameGeometry().size();
+
+        window.move(
+            available.center().x() - frameSize.width() / 2,
+            available.center().y() - frameSize.height() / 2
+        );
+    }
 
     window.show();
 

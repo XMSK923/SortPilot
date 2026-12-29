@@ -1,0 +1,8 @@
+<RCC>
+    <qresource prefix="/">
+        <file>images/logo.png</file>
+        <file>fonts/MonaSans.ttf</file>
+        <file>fonts/Commissioner.ttf</file>
+        <file>fonts/SourceCodePro.ttf</file>
+    </qresource>
+</RCC>
