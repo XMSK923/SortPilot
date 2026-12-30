@@ -34,7 +34,9 @@ int main(int argc, char *argv[])
 
     app.setFont(QFont("Commissioner"));
 
+    qDebug() << "CHECK 1: Before MainWindow";
     MainWindow window;
+    qDebug() << "CHECK 2: After MainWindow";
 
     // Center the window using its frame dimensions
     if (QScreen *screen = QGuiApplication::primaryScreen())
@@ -47,8 +49,9 @@ int main(int argc, char *argv[])
             available.center().y() - frameSize.height() / 2
         );
     }
-
+    qDebug() << "CHECK 3: Before showing window";
     window.show();
+    qDebug() << "CHECK 4: After showing window";
 
     return app.exec();
 }
