@@ -4,6 +4,7 @@
 #include <QDebug>
 #include <QScreen>
 
+
 #include "ui/main_window.h"
 
 int main(int argc, char *argv[])
