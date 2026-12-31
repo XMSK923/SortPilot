@@ -3,6 +3,7 @@
 #include <QFontDatabase>
 #include <QDebug>
 #include <QScreen>
+#include <QFile>
 
 
 #include "ui/main_window.h"
@@ -10,6 +11,23 @@
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
+
+    // Load the application-wide stylesheet.
+    QFile styleFile(":/styles/dark_theme.qss");
+
+    if (styleFile.open(QFile::ReadOnly | QFile::Text))
+    {
+        const QString styleSheet =
+            QString::fromUtf8(styleFile.readAll());
+
+        app.setStyleSheet(styleSheet);
+        styleFile.close();
+    }
+    else
+    {
+        qWarning() << "Could not load dark_theme.qss:"
+                << styleFile.errorString();
+    }
 
     // Load application fonts
     const int monaSansId =

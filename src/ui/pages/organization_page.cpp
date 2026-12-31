@@ -68,7 +68,7 @@ namespace
         auto *name = makeLabel(fileName, "fileName");
         name->setMinimumWidth(0);
         name->setSizePolicy(
-            QSizePolicy::Ignored,
+            QSizePolicy::Expanding,
             QSizePolicy::Preferred
         );
 
@@ -311,7 +311,11 @@ OrganizationPage::OrganizationPage(QWidget *parent)
 
     auto *previewPanel = new QWidget();
     previewPanel->setObjectName("previewPanel");
-    previewPanel->setMaximumWidth(856);
+    previewPanel->setMaximumWidth(1050);
+    previewPanel->setSizePolicy(
+        QSizePolicy::Expanding,
+        QSizePolicy::Preferred
+    );
 
     auto *previewLayout = new QVBoxLayout(previewPanel);
     previewLayout->setContentsMargins(0, 0, 0, 0);
@@ -353,6 +357,7 @@ OrganizationPage::OrganizationPage(QWidget *parent)
     // Proposed folder tree
 
     auto *treeContainer = new QWidget();
+    treeContainer->setObjectName("treeContainer");
 
     treeLayout = new QVBoxLayout(treeContainer);
     treeLayout->setContentsMargins(0, 0, 0, 0);
@@ -367,15 +372,13 @@ OrganizationPage::OrganizationPage(QWidget *parent)
         Qt::ScrollBarAlwaysOff
     );
 
-    treeScrollArea->viewport()->setStyleSheet(
-        "background-color: #0A0E16;"
-    );
-
+    treeScrollArea->viewport()->setObjectName("treeViewport");
+    
     previewLayout->addWidget(treeScrollArea, 1);
 
-    workspaceLayout->addStretch();
+
     workspaceLayout->addWidget(previewPanel);
-    workspaceLayout->addStretch();
+
 
     contentLayout->addWidget(workspace, 1);
 
@@ -404,227 +407,6 @@ OrganizationPage::OrganizationPage(QWidget *parent)
 
     contentLayout->addWidget(makeSeparator());
     contentLayout->addWidget(bottomBar);
-
-    // -------------------------------------------------
-    // Page styling
-    // -------------------------------------------------
-
-    setStyleSheet(R"(
-        QWidget#organizationPage {
-            background-color: #0A0E16;
-            color: #DDE5FA;
-        }
-
-        QWidget#sidebar {
-            background-color: #0E131E;
-        }
-
-        QFrame#sidebarDivider {
-            background-color: #293345;
-            border: none;
-        }
-
-        QWidget#scopeBar {
-            background-color: #0E131E;
-        }
-
-        QLabel#sidebarBrand {
-            color: #DDE5FA;
-            font-family: "Mona Sans";
-            font-size: 18px;
-            font-weight: 700;
-        }
-
-        QLabel#sidebarSectionLabel {
-            color: #68758C;
-            font-family: "Commissioner";
-            font-size: 9px;
-            font-weight: 700;
-            letter-spacing: 1px;
-            padding-left: 10px;
-        }
-
-        QLabel#sidebarStatus {
-            color: #71849A;
-            font-family: "Commissioner";
-            font-size: 9px;
-            font-weight: 600;
-            padding-left: 8px;
-        }
-
-        QPushButton#activeNavButton,
-        QPushButton#navButton {
-            text-align: left;
-            border: none;
-            border-radius: 8px;
-            padding: 10px 12px;
-            font-family: "Commissioner";
-            font-size: 12px;
-            font-weight: 600;
-        }
-
-        QPushButton#activeNavButton {
-            background-color: #1B2434;
-            color: #DDE5FA;
-        }
-
-        QPushButton#navButton {
-            background-color: transparent;
-            color: #A3ABBF;
-        }
-
-        QPushButton#navButton:hover {
-            background-color: #1B2434;
-            color: #DDE5FA;
-        }
-
-        QLabel#folderPath {
-            background-color: transparent;
-            color: #DDE5FA;
-            border: none;
-            padding: 0px;
-            font-family: "Source Code Pro";
-            font-size: 11px;
-        }
-
-        QLabel#scanCount {
-            color: #A3ABBF;
-            font-size: 11px;
-        }
-
-        QPushButton#secondaryButton,
-        QPushButton#iconButton {
-            background-color: #1B2434;
-            color: #DDE5FA;
-            border: 1px solid #364155;
-            border-radius: 8px;
-            padding: 8px 12px;
-            font-size: 11px;
-            font-weight: 600;
-        }
-
-        QPushButton#secondaryButton:hover,
-        QPushButton#iconButton:hover {
-            background-color: #263248;
-        }
-
-        QPushButton#iconButton {
-            padding: 7px 10px;
-        }
-
-        QLabel#previewSummary {
-            color: #A3ABBF;
-            font-size: 11px;
-        }
-
-        QPushButton#activeTab,
-        QPushButton#tabButton {
-            background-color: transparent;
-            border: none;
-            padding: 8px 4px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-
-        QPushButton#activeTab {
-            color: #B9C9F2;
-            border-bottom: 2px solid #B9C9F2;
-        }
-
-        QPushButton#tabButton {
-            color: #A3ABBF;
-        }
-
-        QPushButton#tabButton:hover {
-            color: #DDE5FA;
-        }
-
-        QWidget#folderRow {
-            background-color: #111722;
-            border-radius: 8px;
-        }
-
-        QLabel#treeArrow {
-            color: #A3ABBF;
-            font-size: 17px;
-        }
-
-        QLabel#folderIcon {
-            color: #B9C9F2;
-            font-size: 16px;
-        }
-
-        QLabel#folderName,
-        QLabel#fileName {
-            color: #DDE5FA;
-            font-family: "Source Code Pro";
-            font-size: 12px;
-        }
-
-        QLabel#fileIcon {
-            color: #A3ABBF;
-            font-size: 14px;
-        }
-
-        QLabel#fileSize {
-            color: #A3ABBF;
-            font-family: "Source Code Pro";
-            font-size: 10px;
-        }
-
-        QLabel#excludedIcon {
-            color: #8793A9;
-            font-size: 15px;
-            padding-left: 8px;
-        }
-
-        QLabel#projectBadge {
-            background-color: #50E5D0;
-            color: #10232B;
-            border-radius: 6px;
-            padding: 1px 5px;
-            font-size: 9px;
-            font-weight: 600;
-        }
-
-        QLabel#conflictArrow,
-        QLabel#conflictName {
-            color: #F1A63B;
-            font-family: "Source Code Pro";
-            font-size: 11px;
-        }
-
-        QLabel#conflictBadge {
-            background-color: #704707;
-            color: #FFD28A;
-            border-radius: 6px;
-            padding: 1px 5px;
-            font-size: 9px;
-        }
-
-        QFrame#separator {
-            background-color: #293345;
-            border: none;
-        }
-
-        QWidget#bottomBar {
-            background-color: #1A2231;
-        }
-
-        QPushButton#primaryButton {
-            background-color: #B9C9F2;
-            color: #172033;
-            border: none;
-            border-radius: 8px;
-            padding: 10px 17px;
-            font-size: 11px;
-            font-weight: 700;
-        }
-
-        QPushButton#primaryButton:hover {
-            background-color: #D0DAF7;
-        }
-    )");
 }
 
 void OrganizationPage::setFolderPath(const QString& folderPath)

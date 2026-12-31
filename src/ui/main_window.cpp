@@ -107,46 +107,4 @@ MainWindow::MainWindow(QWidget *parent)
             pageStack->setCurrentWidget(organizationPage);
         }
     );
-    // Shared window styling
-    setStyleSheet(R"(
-        QMainWindow,
-        QWidget#centralWidget {
-            background-color: #0A0E16;
-        }
-
-        QFrame#titleBar {
-            background-color: #0A0E16;
-            border-bottom: 1px solid #19202D;
-        }
-
-        QLabel#appTitle {
-            color: #DDE5FA;
-            font-family: "Mona Sans";
-            font-size: 15px;
-            font-weight: 600;
-        }
-
-        QToolButton#titleBarButton,
-        QToolButton#closeButton {
-            background-color: transparent;
-            color: #A3ABBF;
-            border: none;
-            border-radius: 5px;
-            padding: 0px;
-            margin: 0px;
-            font-family: "Commissioner";
-            font-size: 17px;
-            font-weight: 400;
-        }
-
-        QToolButton#titleBarButton:hover {
-            background-color: #242C3C;
-            color: #DDE5FA;
-        }
-
-        QToolButton#closeButton:hover {
-            background-color: #C42B3A;
-            color: white;
-        }
-    )");
 }
