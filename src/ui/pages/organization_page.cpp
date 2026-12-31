@@ -8,6 +8,8 @@
 #include <QVBoxLayout>
 #include <QWidget>
 #include <QDir>
+#include <QScrollArea>
+#include <QSizePolicy>
 
 namespace
 {
@@ -64,6 +66,11 @@ namespace
         fileIcon->setFixedWidth(16);
 
         auto *name = makeLabel(fileName, "fileName");
+        name->setMinimumWidth(0);
+        name->setSizePolicy(
+            QSizePolicy::Ignored,
+            QSizePolicy::Preferred
+        );
 
         layout->addWidget(fileIcon);
         layout->addWidget(name);
@@ -144,6 +151,27 @@ namespace
 
         return row;
     }
+
+    QString formatFileSize(qint64 bytes)
+    {
+        if (bytes < 1024)
+            return QString("%1 B").arg(bytes);
+
+        double size = bytes / 1024.0;
+
+        if (size < 1024)
+            return QString::number(size, 'f', 1) + " KB";
+
+        size /= 1024.0;
+
+        if (size < 1024)
+            return QString::number(size, 'f', 1) + " MB";
+
+        size /= 1024.0;
+
+        return QString::number(size, 'f', 1) + " GB";
+}
+
 }
 
 OrganizationPage::OrganizationPage(QWidget *parent)
@@ -248,11 +276,11 @@ OrganizationPage::OrganizationPage(QWidget *parent)
         " No folder selected",
         "folderPath");
 
-    auto *scanCount = makeLabel(
-        "148 items scanned", "scanCount");
+    scanCountLabel = makeLabel(
+        "0 items scanned", "scanCount");
 
     scopeLayout->addWidget(folderPathLabel);
-    scopeLayout->addWidget(scanCount);
+    scopeLayout->addWidget(scanCountLabel);
     scopeLayout->addStretch();
 
     auto *changeFolderButton =
@@ -324,64 +352,26 @@ OrganizationPage::OrganizationPage(QWidget *parent)
 
     // Proposed folder tree
 
-    auto *treeLayout = new QVBoxLayout();
+    auto *treeContainer = new QWidget();
+
+    treeLayout = new QVBoxLayout(treeContainer);
     treeLayout->setContentsMargins(0, 0, 0, 0);
     treeLayout->setSpacing(2);
 
-    treeLayout->addWidget(
-        makeFolderRow("Q4_Budget/", "3 files  ·  18.4 MB",
-                      true, true));
+    auto *treeScrollArea = new QScrollArea();
+    treeScrollArea->setWidgetResizable(true);
+    treeScrollArea->setWidget(treeContainer);
+    treeScrollArea->setFrameShape(QFrame::NoFrame);
 
-    auto *budgetFiles = new QWidget();
-    auto *budgetFilesLayout = new QVBoxLayout(budgetFiles);
+    treeScrollArea->setHorizontalScrollBarPolicy(
+        Qt::ScrollBarAlwaysOff
+    );
 
-    budgetFilesLayout->setContentsMargins(0, 0, 0, 0);
-    budgetFilesLayout->setSpacing(0);
+    treeScrollArea->viewport()->setStyleSheet(
+        "background-color: #0A0E16;"
+    );
 
-    budgetFilesLayout->addWidget(
-        makeFileRow("▤", "Q4_Budget_Report.pdf", "4.2 MB"));
-
-    budgetFilesLayout->addWidget(
-        makeFileRow("▣", "Q4_Budget_Presentation.pptx", "8.1 MB"));
-
-    budgetFilesLayout->addWidget(
-        makeFileRow("▧", "Q4_Budget_Source.zip", "6.1 MB"));
-
-    treeLayout->addWidget(budgetFiles);
-
-    treeLayout->addWidget(
-        makeFolderRow("PDF/", "24 files  ·  42.1 MB",
-                      true));
-
-    auto *pdfFiles = new QWidget();
-    auto *pdfFilesLayout = new QVBoxLayout(pdfFiles);
-
-    pdfFilesLayout->setContentsMargins(0, 0, 0, 0);
-    pdfFilesLayout->setSpacing(0);
-
-    pdfFilesLayout->addWidget(
-        makeFileRow("⚠", "Invoice_2026.pdf", "", true));
-
-    pdfFilesLayout->addWidget(
-        makeFileRow("▤", "Bank_Statement_Nov.pdf", "1.8 MB"));
-
-    treeLayout->addWidget(pdfFiles);
-
-    treeLayout->addWidget(makeSeparator());
-
-    treeLayout->addWidget(
-        makeFolderRow("Images/", "58 files"));
-
-    treeLayout->addWidget(
-        makeFolderRow("PowerPoint/", "22 files"));
-
-    treeLayout->addWidget(
-        makeFolderRow("Archives/", "18 files"));
-
-    treeLayout->addWidget(
-        makeFolderRow("Videos/", "14 files"));
-
-    previewLayout->addLayout(treeLayout);
+    previewLayout->addWidget(treeScrollArea, 1);
 
     workspaceLayout->addStretch();
     workspaceLayout->addWidget(previewPanel);
@@ -642,4 +632,43 @@ void OrganizationPage::setFolderPath(const QString& folderPath)
     folderPathLabel->setText(
         "▱  " + QDir::toNativeSeparators(folderPath)
     );
+}
+
+void OrganizationPage::setScannedFiles(
+    const QVector<FileInfo>& files)
+{
+    // Remove previous preview rows.
+    while (QLayoutItem *item = treeLayout->takeAt(0))
+    {
+        if (QWidget *widget = item->widget())
+            delete widget;
+
+        delete item;
+    }
+
+    // Update the scan count.
+    scanCountLabel->setText(
+        QString("%1 items scanned").arg(files.size())
+    );
+
+    // Display the scanned files.
+    if (files.isEmpty())
+    {
+        treeLayout->addWidget(
+            makeLabel("No files found in this folder.", "fileName")
+        );
+
+        return;
+    }
+
+    for (const FileInfo& file : files)
+    {
+        treeLayout->addWidget(
+            makeFileRow(
+                "▤",
+                file.name,
+                formatFileSize(file.size)
+            )
+        );
+    }
 }

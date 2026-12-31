@@ -97,13 +97,16 @@ MainWindow::MainWindow(QWidget *parent)
 
     // Show Organization page after a successful scan.
     mainMenuPage->setScanCompletedCallback(
-        [this, organizationPage](const QString& folderPath)
+        [this, organizationPage](
+            const QString& folderPath,
+            const QVector<FileInfo>& scannedFiles)
         {
             organizationPage->setFolderPath(folderPath);
+            organizationPage->setScannedFiles(scannedFiles);
+
             pageStack->setCurrentWidget(organizationPage);
         }
     );
-
     // Shared window styling
     setStyleSheet(R"(
         QMainWindow,

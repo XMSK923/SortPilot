@@ -1,4 +1,5 @@
 #include "main_menu_page.h"
+#include "core/scanner/file_scanner.h"
 
 #include <QLabel>
 #include <QPushButton>
@@ -11,7 +12,9 @@
 #include <QToolButton>
 #include <QGridLayout>
 #include <QStringList>
+#include <QMessageBox>
 #include <utility>
+
 
 MainMenuPage::MainMenuPage(QWidget *parent)
     : QWidget(parent)
@@ -108,7 +111,7 @@ MainMenuPage::MainMenuPage(QWidget *parent)
     auto *scanTestButton = new QPushButton("Scan folder");
     scanTestButton->setObjectName("secondaryButton");
     scanTestButton->setFixedHeight(42);
-    scanTestButton->setEnabled(true);
+    scanTestButton->setEnabled(false);
     scanTestButton->setToolTip(
         "File scanning will be connected in a later development stage."
     );
@@ -136,7 +139,7 @@ MainMenuPage::MainMenuPage(QWidget *parent)
         selectFolderButton,
         &QPushButton::clicked,
         this,
-        [this, selectedFolderLabel]()
+        [this, selectedFolderLabel, scanTestButton]()
         {
             const QString folderPath = QFileDialog::getExistingDirectory(
                 this,
@@ -147,6 +150,7 @@ MainMenuPage::MainMenuPage(QWidget *parent)
             if (!folderPath.isEmpty())
             {
                 selectedFolderPath = folderPath;
+                scanTestButton->setEnabled(true);
 
                 selectedFolderLabel->setText(
                     "Selected folder: " +
@@ -465,6 +469,24 @@ MainMenuPage::MainMenuPage(QWidget *parent)
             background-color: #1D2635;
             color: #DDE5FA;
             border: 1px solid #3F4859;
+            border-radius: 6px;
+        }
+
+        QPushButton#secondaryButton:disabled {
+            background-color: #111722;
+            color: #626B7D;
+            border: 1px solid #252D3A;
+        }
+
+        QPushButton#secondaryButton:enabled:hover {
+            background-color: #2A374B;
+            color: #FFFFFF;
+            border: 1px solid #536783;
+        }
+
+        QPushButton#secondaryButton:enabled:pressed {
+            background-color: #172235;
+            border: 1px solid #536783;
         }
 
         QFrame#folderPanel {
@@ -601,14 +623,44 @@ MainMenuPage::MainMenuPage(QWidget *parent)
     )");
 }
 
-    void MainMenuPage::setScanCompletedCallback(
-        std::function<void(const QString&)> callback)
+void MainMenuPage::setScanCompletedCallback(
+    std::function<void(
+        const QString&,
+        const QVector<FileInfo>&
+    )> callback)
+{
+    scanCompletedCallback = std::move(callback);
+}
+
+void MainMenuPage::notifyScanCompleted()
+{
+    FileScanner scanner;
+
+    QVector<FileInfo> scannedFiles;
+    QString errorMessage;
+
+    const bool success = scanner.scanFolder(
+        selectedFolderPath,
+        scannedFiles,
+        errorMessage
+    );
+
+    if (!success)
     {
-        scanCompletedCallback = std::move(callback);
+        QMessageBox::critical(
+            this,
+            "Scanning Failed",
+            errorMessage
+        );
+
+        return;
     }
 
-    void MainMenuPage::notifyScanCompleted()
+    if (scanCompletedCallback)
     {
-        if (scanCompletedCallback)
-            scanCompletedCallback(selectedFolderPath);
+        scanCompletedCallback(
+            selectedFolderPath,
+            scannedFiles
+        );
     }
+}

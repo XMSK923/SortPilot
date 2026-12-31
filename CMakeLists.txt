@@ -28,6 +28,15 @@ add_executable(SortPilot
     src/ui/pages/organization_page.cpp
 
     resources/resources.qrc
+
+    src/models/file_info.h
+    src/core/scanner/file_scanner.h
+    src/core/scanner/file_scanner.cpp
+)
+
+target_include_directories(SortPilot
+    PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
 target_link_libraries(SortPilot
