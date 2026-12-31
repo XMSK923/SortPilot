@@ -104,6 +104,9 @@ add_executable(SortPilot
 
     # Resources
     resources/resources.qrc
+    
+    src/profiles/built_in_profiles.h
+    src/profiles/built_in_profiles.cpp
 )
 
 target_include_directories(SortPilot

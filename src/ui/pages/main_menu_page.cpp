@@ -287,12 +287,26 @@ MainMenuPage::MainMenuPage(QWidget *parent)
     auto *rulesTitle = new QLabel("⚙  Rules & Grouping");
     rulesTitle->setObjectName("cardTitle");
 
-    auto *configureLabel = new QLabel("Configure  ›");
-    configureLabel->setObjectName("cardLink");
+    auto *configureButton = new QPushButton("Configure  ›");
+    configureButton->setObjectName("cardLink");
+    configureButton->setCursor(Qt::PointingHandCursor);
+    configureButton->setFlat(true);
 
     rulesHeader->addWidget(rulesTitle);
     rulesHeader->addStretch();
-    rulesHeader->addWidget(configureLabel);
+    rulesHeader->addWidget(configureButton);
+    connect(
+        configureButton,
+        &QPushButton::clicked,
+        this,
+        [this]()
+        {
+            if (rulesPageCallback)
+            {
+                rulesPageCallback();
+            }
+        }
+    );
 
     rulesLayout->addLayout(rulesHeader);
 
@@ -594,4 +608,10 @@ void MainMenuPage::finishScan(
             files
         );
     }
+}
+
+void MainMenuPage::setRulesPageCallback(
+    std::function<void()> callback)
+{
+    rulesPageCallback = std::move(callback);
 }

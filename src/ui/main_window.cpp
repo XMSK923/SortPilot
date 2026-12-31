@@ -1,6 +1,6 @@
 #include "main_window.h"
 #include "pages/organization_page.h"
-
+#include "pages/rules_page.h"
 #include "pages/main_menu_page.h"
 
 #include <QScreen>
@@ -82,18 +82,15 @@ MainWindow::MainWindow(QWidget *parent)
     mainLayout->addWidget(pageStack, 1);
 
     // Add pages
-    qDebug() << "CHECK 5: Before MainMenuPage";
     auto *mainMenuPage = new MainMenuPage();
-    qDebug() << "CHECK 6: MainMenuPage created";
-
-    qDebug() << "CHECK 7: Before OrganizationPage";
     auto *organizationPage = new OrganizationPage();
-    qDebug() << "CHECK 8: OrganizationPage created";
+    auto *rulesPage = new RulesPage();
+
 
     pageStack->addWidget(mainMenuPage);
     pageStack->addWidget(organizationPage);
+    pageStack->addWidget(rulesPage);
 
-    qDebug() << "CHECK 9: Pages added";
 
     // Show Organization page after a successful scan.
     mainMenuPage->setScanCompletedCallback(
@@ -105,6 +102,22 @@ MainWindow::MainWindow(QWidget *parent)
             organizationPage->setScannedFiles(scannedFiles);
 
             pageStack->setCurrentWidget(organizationPage);
+        }
+    );
+
+    // Open Rules & Grouping page.
+    mainMenuPage->setRulesPageCallback(
+        [this, rulesPage]()
+        {
+            pageStack->setCurrentWidget(rulesPage);
+        }
+    );
+
+    // Return to Main Menu.
+    rulesPage->setBackCallback(
+        [this, mainMenuPage]()
+        {
+            pageStack->setCurrentWidget(mainMenuPage);
         }
     );
 }
