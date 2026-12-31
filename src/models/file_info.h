@@ -3,6 +3,7 @@
 #include <QString>
 #include <QDateTime>
 #include <QFileInfo>
+#include <QMetaType>
 
 struct FileInfo
 {
@@ -18,3 +19,5 @@ struct FileInfo
 
     bool isDirectory = false;
 };
+
+Q_DECLARE_METATYPE(FileInfo)

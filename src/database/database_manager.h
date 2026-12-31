@@ -1,0 +1,18 @@
+#pragma once
+
+#include <QSqlDatabase>
+#include <QString>
+
+class DatabaseManager
+{
+public:
+    DatabaseManager();
+    ~DatabaseManager();
+
+    bool initialize(QString& errorMessage);
+
+    QSqlDatabase database() const;
+
+private:
+    QSqlDatabase db;
+};

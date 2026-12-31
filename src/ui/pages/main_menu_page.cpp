@@ -1,5 +1,6 @@
 #include "main_menu_page.h"
 #include "core/scanner/file_scanner.h"
+#include "core/scanner/scan_worker.h"
 
 #include <QLabel>
 #include <QPushButton>
@@ -13,6 +14,9 @@
 #include <QGridLayout>
 #include <QStringList>
 #include <QMessageBox>
+#include <QProgressBar>
+#include <QThread>
+#include <QTimer>
 #include <utility>
 
 
@@ -108,18 +112,19 @@ MainMenuPage::MainMenuPage(QWidget *parent)
     selectFolderButton->setCursor(Qt::PointingHandCursor);
     selectFolderButton->setFixedHeight(42);
 
-    auto *scanTestButton = new QPushButton("Scan folder");
+    scanTestButton = new QPushButton("Scan folder");
     scanTestButton->setObjectName("menuSecondaryButton");
     scanTestButton->setFixedHeight(42);
     scanTestButton->setEnabled(false);
     scanTestButton->setToolTip(
         "File scanning will be connected in a later development stage."
     );
-    connect(scanTestButton, &QPushButton::clicked,
-        this, [this]()
-        {
-            notifyScanCompleted();
-        });
+    connect(
+        scanTestButton,
+        &QPushButton::clicked,
+        this,
+        &MainMenuPage::startScan
+    );
 
     actionLayout->addWidget(selectFolderButton);
     actionLayout->addWidget(scanTestButton);
@@ -128,18 +133,54 @@ MainMenuPage::MainMenuPage(QWidget *parent)
     folderPanelLayout->addLayout(actionLayout);
 
     // Selected folder information
-    auto *selectedFolderLabel = new QLabel("No folder selected");
+    selectedFolderLabel = new QLabel("No folder selected");
     selectedFolderLabel->setObjectName("selectedFolderLabel");
     selectedFolderLabel->setWordWrap(true);
 
     folderPanelLayout->addWidget(selectedFolderLabel);
+
+    // Scanning progress indicator
+    scanStatusLabel = new QLabel("Scanning folder...");
+    scanStatusLabel->setObjectName("scanStatusLabel");
+    scanStatusLabel->hide();
+
+    scanProgressBar = new QProgressBar();
+    scanProgressBar->setObjectName("scanProgressBar");
+    scanProgressBar->setRange(0, 100);
+    scanProgressBar->setValue(0);
+    scanProgressBar->setTextVisible(false);
+    scanProgressBar->setFixedHeight(6);
+    scanProgressBar->hide();
+
+    // Animate the scanning progress indicator.
+    scanAnimationTimer = new QTimer(this);
+
+    connect(
+        scanAnimationTimer,
+        &QTimer::timeout,
+        this,
+        [this]()
+        {
+            scanAnimationValue += 2;
+
+            if (scanAnimationValue > 100)
+            {
+                scanAnimationValue = 0;
+            }
+
+            scanProgressBar->setValue(scanAnimationValue);
+        }
+    );
+
+    folderPanelLayout->addWidget(scanStatusLabel);
+    folderPanelLayout->addWidget(scanProgressBar);
 
     // Select folder functionality
     connect(
         selectFolderButton,
         &QPushButton::clicked,
         this,
-        [this, selectedFolderLabel, scanTestButton]()
+        [this]()
         {
             const QString folderPath = QFileDialog::getExistingDirectory(
                 this,
@@ -433,18 +474,106 @@ void MainMenuPage::setScanCompletedCallback(
     scanCompletedCallback = std::move(callback);
 }
 
-void MainMenuPage::notifyScanCompleted()
+void MainMenuPage::startScan()
 {
-    FileScanner scanner;
+    qDebug() << "UI thread:" << QThread::currentThread();
+    if (scanThread || selectedFolderPath.isEmpty())
+    {
+        return;
+    }
 
-    QVector<FileInfo> scannedFiles;
-    QString errorMessage;
+    // Show scanning indicator.
+    scanStatusLabel->setText("Scanning folder...");
+    scanStatusLabel->show();
+    scanProgressBar->show();
+    scanAnimationValue = 0;
+    scanProgressBar->setValue(0);
+    scanAnimationTimer->start(20);
 
-    const bool success = scanner.scanFolder(
-        selectedFolderPath,
-        scannedFiles,
-        errorMessage
+    // Prevent another scan from starting.
+    scanTestButton->setEnabled(false);
+
+    // Register the result type for queued signal delivery.
+    qRegisterMetaType<QVector<FileInfo>>("QVector<FileInfo>");
+
+    // Create the background thread and worker.
+    scanThread = new QThread(this);
+
+    auto *worker = new ScanWorker(selectedFolderPath);
+    worker->moveToThread(scanThread);
+
+    // Start scanning when the thread starts.
+    connect(
+        scanThread,
+        &QThread::started,
+        worker,
+        &ScanWorker::run
     );
+
+    // Receive the scan result on the UI thread.
+    connect(
+        worker,
+        &ScanWorker::finished,
+        this,
+        &MainMenuPage::finishScan,
+        Qt::QueuedConnection
+    );
+
+    // Clean up the worker and thread.
+    connect(
+        worker,
+        &ScanWorker::finished,
+        scanThread,
+        &QThread::quit
+    );
+
+    connect(
+        worker,
+        &ScanWorker::finished,
+        worker,
+        &QObject::deleteLater
+    );
+
+    connect(
+        scanThread,
+        &QThread::finished,
+        scanThread,
+        &QObject::deleteLater
+    );
+
+    connect(
+        scanThread,
+        &QThread::finished,
+        this,
+        [this]()
+        {
+            scanThread = nullptr;
+        }
+    );
+
+   QTimer::singleShot(0, this, [this]()
+    {
+        if (scanThread)
+        {
+            scanThread->start();
+        }
+    });
+}
+
+void MainMenuPage::finishScan(
+    bool success,
+    const QVector<FileInfo>& files,
+    const QString& errorMessage
+)
+{
+    scanAnimationTimer->stop();
+
+    // Hide scanning indicator.
+    scanProgressBar->hide();
+    scanStatusLabel->hide();
+
+    // Re-enable the button.
+    scanTestButton->setEnabled(true);
 
     if (!success)
     {
@@ -457,11 +586,12 @@ void MainMenuPage::notifyScanCompleted()
         return;
     }
 
+    // Continue to the Organization Page.
     if (scanCompletedCallback)
     {
         scanCompletedCallback(
             selectedFolderPath,
-            scannedFiles
+            files
         );
     }
 }
