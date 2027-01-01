@@ -2,8 +2,6 @@
   <img src="resources/images/logo.png" width="180" alt="SortPilot Logo">
 </p>
 
-<h1 align="center">SortPilot</h1>
-
 <p align="center">
   <strong>Smart file organization. Your files, your control.</strong>
 </p>
