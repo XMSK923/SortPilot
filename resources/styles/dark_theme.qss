@@ -647,3 +647,115 @@ QLabel#presetRuleCriteria {
     font-family: "Source Code Pro";
     font-size: 10px;
 }
+
+/* Preset Creation Dialog */
+
+QDialog#presetDialog {
+    background-color: transparent;
+    border: none;
+}
+
+QFrame#presetDialogSurface {
+    background-color: #0E131D;
+    border: 1px solid #3F4859;
+    border-radius: 10px;
+}
+
+QLabel#presetDialogTitle {
+    color: #DDE5FA;
+    font-family: "Mona Sans";
+    font-size: 17px;
+    font-weight: 700;
+}
+
+QLabel#presetDialogLabel {
+    color: #A3ABBF;
+    font-family: "Commissioner";
+    font-size: 11px;
+    font-weight: 600;
+}
+
+QLineEdit#presetDialogInput,
+QTextEdit#presetDialogDescription {
+    background-color: #131A25;
+    border: 1px solid #293345;
+    border-radius: 6px;
+    color: #DDE5FA;
+    font-family: "Commissioner";
+    font-size: 12px;
+    padding: 8px;
+    selection-background-color: #285D60;
+}
+
+QLineEdit#presetDialogInput:focus,
+QTextEdit#presetDialogDescription:focus {
+    border: 1px solid #50E5D0;
+}
+
+QPushButton#presetDialogCloseButton {
+    background-color: transparent;
+    border: none;
+    color: #A3ABBF;
+    font-size: 20px;
+    border-radius: 5px;
+}
+
+QPushButton#presetDialogCloseButton:hover {
+    background-color: #19202D;
+    color: #DDE5FA;
+}
+
+/* Rule Creation Dialog */
+
+QDialog#ruleDialog {
+    background-color: transparent;
+    border: none;
+}
+
+QFrame#ruleDialogSurface {
+    background-color: #0E131D;
+    border: 1px solid #3F4859;
+    border-radius: 10px;
+}
+
+QLabel#ruleDialogTitle {
+    color: #DDE5FA;
+    font-family: "Mona Sans";
+    font-size: 17px;
+    font-weight: 700;
+}
+
+QLabel#ruleDialogLabel {
+    color: #A3ABBF;
+    font-family: "Commissioner";
+    font-size: 11px;
+    font-weight: 600;
+}
+
+QLineEdit#ruleDialogInput {
+    background-color: #131A25;
+    border: 1px solid #293345;
+    border-radius: 6px;
+    color: #DDE5FA;
+    font-family: "Commissioner";
+    font-size: 12px;
+    padding: 8px;
+    selection-background-color: #285D60;
+}
+
+QLineEdit#ruleDialogInput:focus {
+    border: 1px solid #50E5D0;
+}
+
+QPushButton#ruleDialogCloseButton {
+    background-color: transparent;
+    border: none;
+    color: #A3ABBF;
+    font-size: 20px;
+    border-radius: 5px;
+}
+
+QPushButton#ruleDialogCloseButton:hover {
+    background-color: #19202D;
+    color: #DDE5FA;
+}

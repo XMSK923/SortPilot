@@ -1,5 +1,7 @@
 
 #include "rules_page.h"
+#include "ui/widgets/preset_dialog.h"
+#include "ui/widgets/rule_dialog.h"
 
 #include <QFrame>
 #include <QLabel>
@@ -9,6 +11,8 @@
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QStringList>
+#include <QInputDialog>
+#include <QUuid>
 
 #include "profiles/built_in_profiles.h"
 
@@ -67,12 +71,30 @@ RulesPage::RulesPage(QWidget *parent)
     auto *builtInLabel = new QLabel("BUILT-IN PRESETS");
     builtInLabel->setObjectName("rulesCategoryLabel");
 
-    auto *presetList = new QListWidget();
-    presetList->setObjectName("builtInPresetList");
+    auto *builtInList = new QListWidget();
+    builtInList->setObjectName("builtInPresetList");
+
+    auto *customHeader = new QHBoxLayout();
+
+    auto *customLabel = new QLabel("MY PRESETS");
+    customLabel->setObjectName("rulesCategoryLabel");
+
+    auto *newPresetButton = new QPushButton("+ New");
+    newPresetButton->setObjectName("iconButton");
+    newPresetButton->setCursor(Qt::PointingHandCursor);
+
+    customHeader->addWidget(customLabel);
+    customHeader->addStretch();
+    customHeader->addWidget(newPresetButton);
+
+    auto *customList = new QListWidget();
+    customList->setObjectName("builtInPresetList");
 
     presetsLayout->addWidget(presetsTitle);
     presetsLayout->addWidget(builtInLabel);
-    presetsLayout->addWidget(presetList, 1);
+    presetsLayout->addWidget(builtInList, 1);
+    presetsLayout->addLayout(customHeader);
+    presetsLayout->addWidget(customList, 1);
 
     // Preset editor panel
     auto *editorPanel = new QFrame();
@@ -92,8 +114,24 @@ RulesPage::RulesPage(QWidget *parent)
     presetDescriptionLabel->setObjectName("rulesPresetDescription");
     presetDescriptionLabel->setWordWrap(true);
 
+    auto *rulesHeaderLayout = new QHBoxLayout();
+
     auto *rulesHeading = new QLabel("ORGANIZATION RULES");
     rulesHeading->setObjectName("rulesCategoryLabel");
+
+    auto *addRuleButton = new QPushButton("+ Add Rule");
+    addRuleButton->setObjectName("iconButton");
+    addRuleButton->setCursor(Qt::PointingHandCursor);
+
+    auto *editPresetButton = new QPushButton("Edit Preset");
+    editPresetButton->setObjectName("iconButton");
+    editPresetButton->setCursor(Qt::PointingHandCursor);
+
+    rulesHeaderLayout->addWidget(rulesHeading);
+    rulesHeaderLayout->addStretch();
+    rulesHeaderLayout->addWidget(editPresetButton);
+    rulesHeaderLayout->addWidget(addRuleButton);
+
 
     auto *rulesList = new QVBoxLayout();
     rulesList->setSpacing(8);
@@ -102,7 +140,7 @@ RulesPage::RulesPage(QWidget *parent)
     editorLayout->addWidget(presetNameLabel);
     editorLayout->addWidget(presetDescriptionLabel);
     editorLayout->addSpacing(12);
-    editorLayout->addWidget(rulesHeading);
+    editorLayout->addLayout(rulesHeaderLayout);
     editorLayout->addLayout(rulesList);
     editorLayout->addStretch();
 
@@ -112,21 +150,18 @@ RulesPage::RulesPage(QWidget *parent)
     mainLayout->addLayout(contentLayout, 1);
 
     // Load built-in presets
-    const QVector<OrganizationProfile> profiles =
-        BuiltInProfiles::getAll();
+    profiles = BuiltInProfiles::getAll();
+
+    const int builtInCount = profiles.size();
 
     for (const OrganizationProfile& profile : profiles)
     {
-        auto *item = new QListWidgetItem(profile.name);
-        item->setData(Qt::UserRole, profile.id);
-
-        presetList->addItem(item);
+        builtInList->addItem(profile.name);
     }
 
-    // Update the editor when a preset is selected
-    auto updatePresetDetails = [=](int row)
+    // Display the selected preset
+    auto updatePresetDetails = [=, this](int index)
     {
-        // Clear previous rule widgets
         while (QLayoutItem *item = rulesList->takeAt(0))
         {
             if (QWidget *widget = item->widget())
@@ -137,17 +172,34 @@ RulesPage::RulesPage(QWidget *parent)
             delete item;
         }
 
-        if (row < 0 || row >= profiles.size())
+        if (index < 0 || index >= profiles.size())
         {
             presetNameLabel->clear();
             presetDescriptionLabel->clear();
+
+            addRuleButton->setVisible(false);
+            editPresetButton->setVisible(false);
+
             return;
         }
 
-        const OrganizationProfile& profile = profiles[row];
+        const OrganizationProfile& profile = profiles[index];
+
+        addRuleButton->setVisible(!profile.isBuiltIn);
+        editPresetButton->setVisible(!profile.isBuiltIn);
 
         presetNameLabel->setText(profile.name);
         presetDescriptionLabel->setText(profile.description);
+
+        if (profile.rules.isEmpty())
+        {
+            auto *emptyLabel = new QLabel(
+                "This preset doesn't have any rules yet."
+            );
+
+            emptyLabel->setObjectName("rulesEmptyLabel");
+            rulesList->addWidget(emptyLabel);
+        }
 
         for (const OrganizationRule& rule : profile.rules)
         {
@@ -163,7 +215,8 @@ RulesPage::RulesPage(QWidget *parent)
             if (!rule.nameKeywords.isEmpty())
             {
                 criteria.append(
-                    "Filename keywords: " + rule.nameKeywords.join(", ")
+                    "Filename keywords: " +
+                    rule.nameKeywords.join(", ")
                 );
             }
 
@@ -180,6 +233,7 @@ RulesPage::RulesPage(QWidget *parent)
             auto *ruleCriteria = new QLabel(
                 criteria.join("\n")
             );
+
             ruleCriteria->setObjectName("presetRuleCriteria");
             ruleCriteria->setWordWrap(true);
 
@@ -190,19 +244,110 @@ RulesPage::RulesPage(QWidget *parent)
         }
     };
 
+    // Built-in preset selection
     connect(
-        presetList,
+        builtInList,
         &QListWidget::currentRowChanged,
         this,
-        updatePresetDetails
+        [=](int row)
+        {
+            if (row < 0)
+                return;
+
+            customList->blockSignals(true);
+            customList->setCurrentRow(-1);
+            customList->blockSignals(false);
+
+            updatePresetDetails(row);
+        }
     );
 
-    // Select the first preset by default
+    // Custom preset selection
+    connect(
+        customList,
+        &QListWidget::currentRowChanged,
+        this,
+        [=](int row)
+        {
+            if (row < 0)
+                return;
+
+            builtInList->blockSignals(true);
+            builtInList->setCurrentRow(-1);
+            builtInList->blockSignals(false);
+
+            updatePresetDetails(builtInCount + row);
+        }
+    );
+
+    // Add a rule to the selected custom preset
+    connect(addRuleButton, &QPushButton::clicked,
+            this, [this, builtInList, customList, builtInCount,
+                updatePresetDetails]()
+    {
+        const int customRow = customList->currentRow();
+
+        if (customRow < 0)
+        {
+            return;
+        }
+
+        const int profileIndex = builtInCount + customRow;
+
+        if (profileIndex >= profiles.size() ||
+            profiles[profileIndex].isBuiltIn)
+        {
+            return;
+        }
+
+        RuleDialog dialog(this);
+
+        if (dialog.exec() != QDialog::Accepted)
+        {
+            return;
+        }
+
+        OrganizationRule newRule = dialog.rule();
+
+        profiles[profileIndex].rules.append(newRule);
+
+        updatePresetDetails(profileIndex);
+    });
+
+    // Create a custom preset
+    connect(newPresetButton, &QPushButton::clicked,
+            this, [this, customList]()
+    {
+        PresetDialog dialog(this);
+
+        if (dialog.exec() != QDialog::Accepted)
+        {
+            return;
+        }
+
+        OrganizationProfile profile;
+
+        profile.id = QUuid::createUuid().toString(
+            QUuid::WithoutBraces
+        );
+
+        profile.name = dialog.presetName();
+        profile.description = dialog.presetDescription();
+        profile.isBuiltIn = false;
+
+        profiles.append(profile);
+
+        customList->addItem(profile.name);
+        customList->setCurrentRow(customList->count() - 1);
+    });
+
+    // Select the first built-in preset
     if (!profiles.isEmpty())
     {
-        presetList->setCurrentRow(0);
+        builtInList->setCurrentRow(0);
     }
 
+    // Back navigation
     connect(
         backButton,
         &QPushButton::clicked,

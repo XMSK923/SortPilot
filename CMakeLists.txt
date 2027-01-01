@@ -107,6 +107,10 @@ add_executable(SortPilot
     
     src/profiles/built_in_profiles.h
     src/profiles/built_in_profiles.cpp
+    src/ui/widgets/preset_dialog.h
+    src/ui/widgets/preset_dialog.cpp
+    src/ui/widgets/rule_dialog.h
+    src/ui/widgets/rule_dialog.cpp
 )
 
 target_include_directories(SortPilot

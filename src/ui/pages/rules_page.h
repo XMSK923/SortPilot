@@ -1,7 +1,11 @@
+
 #pragma once
 
 #include <QWidget>
+#include <QVector>
 #include <functional>
+
+#include "models/organization_profile.h"
 
 class RulesPage : public QWidget
 {
@@ -12,4 +16,6 @@ public:
 
 private:
     std::function<void()> backCallback;
+
+    QVector<OrganizationProfile> profiles;
 };
