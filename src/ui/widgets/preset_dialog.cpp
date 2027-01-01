@@ -12,6 +12,24 @@
 PresetDialog::PresetDialog(QWidget *parent)
     : QDialog(parent)
 {
+    setupDialog(nullptr);
+}
+
+PresetDialog::PresetDialog(
+    const OrganizationProfile& existingProfile,
+    QWidget *parent
+)
+    : QDialog(parent)
+{
+    setupDialog(&existingProfile);
+}
+
+void PresetDialog::setupDialog(
+    const OrganizationProfile *existingProfile
+)
+{
+    const bool isEditing = existingProfile != nullptr;
+
     setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
     setAttribute(Qt::WA_TranslucentBackground);
     setObjectName("presetDialog");
@@ -29,10 +47,12 @@ PresetDialog::PresetDialog(QWidget *parent)
     mainLayout->setContentsMargins(22, 18, 22, 22);
     mainLayout->setSpacing(16);
 
-    // Custom header
+    // Header
     auto *headerLayout = new QHBoxLayout();
 
-    auto *title = new QLabel("Create Preset");
+    auto *title = new QLabel(
+        isEditing ? "Edit Preset" : "Create Preset"
+    );
     title->setObjectName("presetDialogTitle");
 
     auto *closeButton = new QPushButton("×");
@@ -58,7 +78,7 @@ PresetDialog::PresetDialog(QWidget *parent)
     mainLayout->addWidget(nameLabel);
     mainLayout->addWidget(nameInput);
 
-    // Optional description
+    // Description
     auto *descriptionLabel = new QLabel("Description (optional)");
     descriptionLabel->setObjectName("presetDialogLabel");
 
@@ -72,6 +92,13 @@ PresetDialog::PresetDialog(QWidget *parent)
     mainLayout->addWidget(descriptionLabel);
     mainLayout->addWidget(descriptionInput);
 
+    // Populate existing values when editing
+    if (isEditing)
+    {
+        nameInput->setText(existingProfile->name);
+        descriptionInput->setPlainText(existingProfile->description);
+    }
+
     mainLayout->addStretch();
 
     // Actions
@@ -81,11 +108,13 @@ PresetDialog::PresetDialog(QWidget *parent)
     auto *cancelButton = new QPushButton("Cancel");
     cancelButton->setObjectName("secondaryButton");
 
-    auto *createButton = new QPushButton("Create Preset");
-    createButton->setObjectName("primaryButton");
+    auto *saveButton = new QPushButton(
+        isEditing ? "Save Changes" : "Create Preset"
+    );
+    saveButton->setObjectName("primaryButton");
 
     actionsLayout->addWidget(cancelButton);
-    actionsLayout->addWidget(createButton);
+    actionsLayout->addWidget(saveButton);
 
     mainLayout->addLayout(actionsLayout);
 
@@ -95,7 +124,7 @@ PresetDialog::PresetDialog(QWidget *parent)
     connect(cancelButton, &QPushButton::clicked,
             this, &QDialog::reject);
 
-    connect(createButton, &QPushButton::clicked, this, [this]()
+    connect(saveButton, &QPushButton::clicked, this, [this]()
     {
         if (nameInput->text().trimmed().isEmpty())
         {

@@ -759,3 +759,57 @@ QPushButton#ruleDialogCloseButton:hover {
     background-color: #19202D;
     color: #DDE5FA;
 }
+
+/* Delete Confirmation Dialog */
+
+QDialog#deleteConfirmationDialog {
+    background-color: transparent;
+    border: none;
+}
+
+QFrame#confirmationDialogSurface {
+    background-color: #0E131D;
+    border: 1px solid #3F4859;
+    border-radius: 10px;
+}
+
+QLabel#confirmationTitle {
+    color: #DDE5FA;
+    font-family: "Mona Sans";
+    font-size: 17px;
+    font-weight: 700;
+}
+
+QLabel#confirmationMessage {
+    color: #A3ABBF;
+    font-family: "Commissioner";
+    font-size: 12px;
+}
+
+QPushButton#confirmationCloseButton {
+    background-color: transparent;
+    border: none;
+    color: #A3ABBF;
+    font-size: 20px;
+    border-radius: 5px;
+}
+
+QPushButton#confirmationCloseButton:hover {
+    background-color: #19202D;
+    color: #DDE5FA;
+}
+
+QPushButton#confirmationDeleteButton {
+    background-color: #8F2936;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 17px;
+    font-family: "Commissioner";
+    font-size: 11px;
+    font-weight: 700;
+}
+
+QPushButton#confirmationDeleteButton:hover {
+    background-color: #B73545;
+}

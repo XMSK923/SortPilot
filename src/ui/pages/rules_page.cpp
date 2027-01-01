@@ -258,13 +258,8 @@ RulesPage::RulesPage(QWidget *parent)
     addRuleButton->setObjectName("iconButton");
     addRuleButton->setCursor(Qt::PointingHandCursor);
 
-    auto *editPresetButton = new QPushButton("Edit Preset");
-    editPresetButton->setObjectName("iconButton");
-    editPresetButton->setCursor(Qt::PointingHandCursor);
-
     rulesHeaderLayout->addWidget(rulesHeading);
     rulesHeaderLayout->addStretch();
-    rulesHeaderLayout->addWidget(editPresetButton);
     rulesHeaderLayout->addWidget(addRuleButton);
 
 
@@ -303,8 +298,7 @@ RulesPage::RulesPage(QWidget *parent)
         rulesList,
         presetNameLabel,
         presetDescriptionLabel,
-        addRuleButton,
-        editPresetButton
+        addRuleButton
     ](int index)
     {
         while (QLayoutItem *item = rulesList->takeAt(0))
@@ -323,7 +317,6 @@ RulesPage::RulesPage(QWidget *parent)
             presetDescriptionLabel->clear();
 
             addRuleButton->setVisible(false);
-            editPresetButton->setVisible(false);
 
             return;
         }
@@ -331,7 +324,6 @@ RulesPage::RulesPage(QWidget *parent)
         const OrganizationProfile& profile = profiles[index];
 
         addRuleButton->setVisible(!profile.isBuiltIn);
-        editPresetButton->setVisible(!profile.isBuiltIn);
 
         presetNameLabel->setText(profile.name);
         presetDescriptionLabel->setText(profile.description);
@@ -552,6 +544,7 @@ RulesPage::RulesPage(QWidget *parent)
         }
     });
 
+    
     // Create a custom preset
     connect(newPresetButton, &QPushButton::clicked,
             this, [this, customList]()
@@ -578,6 +571,7 @@ RulesPage::RulesPage(QWidget *parent)
         customList->addItem(profile.name);
         customList->setCurrentRow(customList->count() - 1);
     });
+
 
     // Select the first built-in preset
     if (!profiles.isEmpty())

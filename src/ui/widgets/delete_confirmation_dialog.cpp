@@ -3,6 +3,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QFrame>
 #include <QVBoxLayout>
 
 ConfirmationDialog::ConfirmationDialog(
@@ -12,14 +13,35 @@ ConfirmationDialog::ConfirmationDialog(
 )
     : QDialog(parent)
 {
-    setWindowTitle(title);
+    setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
+    setAttribute(Qt::WA_TranslucentBackground);
+    setFixedSize(440, 190);
     setObjectName("deleteConfirmationDialog");
     setModal(true);
-    setFixedWidth(420);
 
-    auto *mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(24, 24, 24, 20);
-    mainLayout->setSpacing(18);
+    auto *outerLayout = new QVBoxLayout(this);
+    outerLayout->setContentsMargins(1, 1, 1, 1);
+
+    auto *mainLayout = new QVBoxLayout();
+    mainLayout->setContentsMargins(22, 18, 22, 22);
+    mainLayout->setSpacing(16);
+
+    // Dialog header
+    auto *headerLayout = new QHBoxLayout();
+
+    auto *titleLabel = new QLabel(title);
+    titleLabel->setObjectName("confirmationTitle");
+
+    auto *closeButton = new QPushButton("×");
+    closeButton->setObjectName("confirmationCloseButton");
+    closeButton->setFixedSize(30, 30);
+    closeButton->setCursor(Qt::PointingHandCursor);
+
+    headerLayout->addWidget(titleLabel);
+    headerLayout->addStretch();
+    headerLayout->addWidget(closeButton);
+
+    mainLayout->addLayout(headerLayout);
 
     // Confirmation message
     auto *messageLabel = new QLabel(message);
@@ -28,12 +50,14 @@ ConfirmationDialog::ConfirmationDialog(
 
     mainLayout->addWidget(messageLabel);
 
-    // Buttons
+    mainLayout->addStretch();
+
+    // Dialog actions
     auto *buttonLayout = new QHBoxLayout();
     buttonLayout->addStretch();
 
     auto *cancelButton = new QPushButton("Cancel");
-    cancelButton->setObjectName("confirmationCancelButton");
+    cancelButton->setObjectName("secondaryButton");
 
     auto *deleteButton = new QPushButton("Delete");
     deleteButton->setObjectName("confirmationDeleteButton");
@@ -42,6 +66,16 @@ ConfirmationDialog::ConfirmationDialog(
     buttonLayout->addWidget(deleteButton);
 
     mainLayout->addLayout(buttonLayout);
+
+    auto *surface = new QFrame();
+    surface->setObjectName("confirmationDialogSurface");
+    surface->setLayout(mainLayout);
+
+    outerLayout->addWidget(surface);
+
+    // Button connections
+    connect(closeButton, &QPushButton::clicked,
+            this, &QDialog::reject);
 
     connect(cancelButton, &QPushButton::clicked,
             this, &QDialog::reject);
