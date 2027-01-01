@@ -17,4 +17,5 @@ public:
         const QString& title,
         const QString& message
     );
+
 };

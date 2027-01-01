@@ -5,6 +5,9 @@
 #include <QPushButton>
 #include <QFrame>
 #include <QVBoxLayout>
+#include <QKeyEvent>
+#include <QShortcut>
+#include <QKeySequence>
 
 ConfirmationDialog::ConfirmationDialog(
     const QString& title,
@@ -61,6 +64,10 @@ ConfirmationDialog::ConfirmationDialog(
 
     auto *deleteButton = new QPushButton("Delete");
     deleteButton->setObjectName("confirmationDeleteButton");
+    deleteButton->setAutoDefault(true);
+    deleteButton->setDefault(true);
+    deleteButton->setFocus();
+    deleteButton->installEventFilter(this);
 
     buttonLayout->addWidget(cancelButton);
     buttonLayout->addWidget(deleteButton);
@@ -73,6 +80,29 @@ ConfirmationDialog::ConfirmationDialog(
 
     outerLayout->addWidget(surface);
 
+    // Enter confirms deletion, regardless of which widget has focus.
+    auto *enterShortcut = new QShortcut(
+        QKeySequence(Qt::Key_Return),
+        this
+    );
+
+    enterShortcut->setContext(Qt::WindowShortcut);
+
+    connect(
+        enterShortcut,
+        &QShortcut::activated,
+        deleteButton,
+        &QPushButton::click
+    );
+
+    // Numpad Enter also confirms deletion.
+    auto *numpadEnterShortcut = new QShortcut(
+        QKeySequence(Qt::Key_Enter),
+        this
+    );
+
+    numpadEnterShortcut->setContext(Qt::WindowShortcut);
+
     // Button connections
     connect(closeButton, &QPushButton::clicked,
             this, &QDialog::reject);
@@ -82,6 +112,13 @@ ConfirmationDialog::ConfirmationDialog(
 
     connect(deleteButton, &QPushButton::clicked,
             this, &QDialog::accept);
+    
+    connect(
+        numpadEnterShortcut,
+        &QShortcut::activated,
+        deleteButton,
+        &QPushButton::click
+    );
 }
 
 bool ConfirmationDialog::confirm(
@@ -94,3 +131,4 @@ bool ConfirmationDialog::confirm(
 
     return dialog.exec() == QDialog::Accepted;
 }
+

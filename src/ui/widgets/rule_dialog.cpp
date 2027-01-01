@@ -136,14 +136,6 @@ void RuleDialog::setupDialog(
         editing ? "Save Changes" : "Add Rule"
     );
     saveButton->setObjectName("primaryButton");
-    connect(nameInput, &QLineEdit::returnPressed,
-            saveButton, &QPushButton::click);
-
-    connect(keywordsInput, &QLineEdit::returnPressed,
-            saveButton, &QPushButton::click);
-
-    connect(extensionsInput, &QLineEdit::returnPressed,
-            saveButton, &QPushButton::click);
 
     saveButton->setAutoDefault(false);
     saveButton->setDefault(false);

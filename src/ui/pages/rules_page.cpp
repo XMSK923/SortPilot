@@ -218,8 +218,15 @@ RulesPage::RulesPage(QWidget *parent)
     newPresetButton->setObjectName("iconButton");
     newPresetButton->setCursor(Qt::PointingHandCursor);
 
+    auto *deletePresetButton = new QPushButton("Delete");
+    deletePresetButton->setObjectName("hoverDeleteButton");
+    deletePresetButton->setCursor(Qt::PointingHandCursor);
+    deletePresetButton->setEnabled(false);
+
+
     customHeader->addWidget(customLabel);
     customHeader->addStretch();
+    customHeader->addWidget(deletePresetButton);
     customHeader->addWidget(newPresetButton);
 
     auto *customList = new QListWidget();
@@ -230,6 +237,67 @@ RulesPage::RulesPage(QWidget *parent)
     presetsLayout->addWidget(builtInList, 1);
     presetsLayout->addLayout(customHeader);
     presetsLayout->addWidget(customList, 1);
+
+    // Load built-in presets
+    profiles = BuiltInProfiles::getAll();
+
+    const int builtInCount = profiles.size();
+
+    connect(deletePresetButton, &QPushButton::clicked,
+        this, [=]()
+        {
+            const int customRow = customList->currentRow();
+
+            if (customRow < 0)
+                return;
+
+            const int profileIndex = builtInCount + customRow;
+
+            if (profileIndex >= profiles.size() ||
+                profiles[profileIndex].isBuiltIn)
+            {
+                return;
+            }
+
+            const QString profileName = profiles[profileIndex].name;
+
+            const bool confirmed = ConfirmationDialog::confirm(
+                this,
+                "Delete Preset",
+                "Are you sure you want to delete the preset \"" +
+                    profileName + "\" and all its rules?"
+            );
+
+            if (!confirmed)
+                return;
+
+            profiles.removeAt(profileIndex);
+
+            // Prevent intermediate selection changes during deletion.
+            customList->blockSignals(true);
+
+            delete customList->takeItem(customRow);
+
+            customList->setCurrentRow(-1);
+
+            customList->blockSignals(false);
+
+            if (customList->count() > 0)
+            {
+                const int nextRow = qMin(
+                    customRow,
+                    customList->count() - 1
+                );
+
+                customList->setCurrentRow(nextRow);
+            }
+            else
+            {
+                if (updatePresetDetails)
+                    (*updatePresetDetails)(-1);
+            }
+        }
+    );
 
     // Preset editor panel
     auto *editorPanel = new QFrame();
@@ -279,10 +347,6 @@ RulesPage::RulesPage(QWidget *parent)
 
     mainLayout->addLayout(contentLayout, 1);
 
-    // Load built-in presets
-    profiles = BuiltInProfiles::getAll();
-
-    const int builtInCount = profiles.size();
 
     for (const OrganizationProfile& profile : profiles)
     {
@@ -488,12 +552,14 @@ RulesPage::RulesPage(QWidget *parent)
     );
 
     // Custom preset selection
-    connect(
+   connect(
         customList,
         &QListWidget::currentRowChanged,
         this,
         [=](int row)
         {
+            deletePresetButton->setEnabled(row >= 0);
+
             if (row < 0)
                 return;
 
