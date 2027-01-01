@@ -6,12 +6,14 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QFrame>
+#include <QKeyEvent>
 
 RuleDialog::RuleDialog(QWidget *parent)
     : QDialog(parent),
       nameInput(nullptr),
       keywordsInput(nullptr),
-      extensionsInput(nullptr)
+      extensionsInput(nullptr),
+      saveButton(nullptr)
 {
     setupDialog(nullptr);
 }
@@ -23,7 +25,8 @@ RuleDialog::RuleDialog(
     : QDialog(parent),
       nameInput(nullptr),
       keywordsInput(nullptr),
-      extensionsInput(nullptr)
+      extensionsInput(nullptr),
+      saveButton(nullptr)
 {
     setupDialog(&existingRule);
 }
@@ -73,6 +76,7 @@ void RuleDialog::setupDialog(
     nameInput->setObjectName("ruleDialogInput");
     nameInput->setPlaceholderText("e.g. Documents");
     nameInput->setMaxLength(80);
+    nameInput->installEventFilter(this);
 
     mainLayout->addWidget(nameLabel);
     mainLayout->addWidget(nameInput);
@@ -86,6 +90,7 @@ void RuleDialog::setupDialog(
     keywordsInput->setPlaceholderText(
         "e.g. report, invoice, notes"
     );
+    keywordsInput->installEventFilter(this);
 
     mainLayout->addWidget(keywordsLabel);
     mainLayout->addWidget(keywordsInput);
@@ -99,6 +104,7 @@ void RuleDialog::setupDialog(
     extensionsInput->setPlaceholderText(
         "e.g. pdf, docx, txt"
     );
+    extensionsInput->installEventFilter(this);
 
     mainLayout->addWidget(extensionsLabel);
     mainLayout->addWidget(extensionsInput);
@@ -123,12 +129,24 @@ void RuleDialog::setupDialog(
 
     auto *cancelButton = new QPushButton("Cancel");
     cancelButton->setObjectName("secondaryButton");
+    cancelButton->setAutoDefault(false);
+    cancelButton->setDefault(false);
 
-    auto *saveButton = new QPushButton(
+    saveButton = new QPushButton(
         editing ? "Save Changes" : "Add Rule"
     );
     saveButton->setObjectName("primaryButton");
+    connect(nameInput, &QLineEdit::returnPressed,
+            saveButton, &QPushButton::click);
 
+    connect(keywordsInput, &QLineEdit::returnPressed,
+            saveButton, &QPushButton::click);
+
+    connect(extensionsInput, &QLineEdit::returnPressed,
+            saveButton, &QPushButton::click);
+
+    saveButton->setAutoDefault(false);
+    saveButton->setDefault(false);
     actionsLayout->addWidget(cancelButton);
     actionsLayout->addWidget(saveButton);
 
@@ -200,6 +218,30 @@ void RuleDialog::setupDialog(
     });
 
     nameInput->setFocus();
+}
+
+bool RuleDialog::eventFilter(QObject *watched, QEvent *event)
+{
+    if (
+        (watched == nameInput ||
+         watched == keywordsInput ||
+         watched == extensionsInput) &&
+        event->type() == QEvent::KeyPress
+    )
+    {
+        auto *keyEvent = static_cast<QKeyEvent *>(event);
+
+        if (
+            keyEvent->key() == Qt::Key_Return ||
+            keyEvent->key() == Qt::Key_Enter
+        )
+        {
+            saveButton->click();
+            return true;
+        }
+    }
+
+    return QDialog::eventFilter(watched, event);
 }
 
 OrganizationRule RuleDialog::rule() const

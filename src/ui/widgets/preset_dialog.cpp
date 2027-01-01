@@ -112,6 +112,8 @@ void PresetDialog::setupDialog(
         isEditing ? "Save Changes" : "Create Preset"
     );
     saveButton->setObjectName("primaryButton");
+    saveButton->setDefault(true);
+    
 
     actionsLayout->addWidget(cancelButton);
     actionsLayout->addWidget(saveButton);
