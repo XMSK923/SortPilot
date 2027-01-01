@@ -111,6 +111,8 @@ add_executable(SortPilot
     src/ui/widgets/preset_dialog.cpp
     src/ui/widgets/rule_dialog.h
     src/ui/widgets/rule_dialog.cpp
+    src/ui/widgets/delete_confirmation_dialog.h
+    src/ui/widgets/delete_confirmation_dialog.cpp
 )
 
 target_include_directories(SortPilot

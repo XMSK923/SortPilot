@@ -2,6 +2,8 @@
 #include "rules_page.h"
 #include "ui/widgets/preset_dialog.h"
 #include "ui/widgets/rule_dialog.h"
+#include "profiles/built_in_profiles.h"
+#include "ui/widgets/delete_confirmation_dialog.h"
 
 #include <QFrame>
 #include <QLabel>
@@ -13,8 +15,141 @@
 #include <QStringList>
 #include <QInputDialog>
 #include <QUuid>
+#include <QEnterEvent>
+#include <QMouseEvent>
+#include <QStyle>
+#include <QEvent>
+#include <QMessageBox>
+#include <functional>
 
-#include "profiles/built_in_profiles.h"
+// Hover action row
+class RulesPage::HoverActionRow : public QFrame
+{
+public:
+    explicit HoverActionRow(
+        const QString& title,
+        const QString& details = QString(),
+        QWidget *parent = nullptr
+    )
+        : QFrame(parent)
+    {
+        setObjectName("presetRuleCard");
+        setMouseTracking(true);
+
+        auto *mainLayout = new QHBoxLayout(this);
+        mainLayout->setContentsMargins(12, 10, 12, 10);
+        mainLayout->setSpacing(12);
+
+        // Row information
+        auto *textLayout = new QVBoxLayout();
+        textLayout->setSpacing(5);
+
+        auto *titleLabel = new QLabel(title);
+        titleLabel->setObjectName("presetRuleName");
+
+        textLayout->addWidget(titleLabel);
+
+        if (!details.isEmpty())
+        {
+            auto *detailsLabel = new QLabel(details);
+            detailsLabel->setObjectName("presetRuleCriteria");
+            detailsLabel->setWordWrap(true);
+
+            textLayout->addWidget(detailsLabel);
+        }
+
+        mainLayout->addLayout(textLayout, 1);
+
+        // Hover actions
+        actionContainer = new QWidget();
+
+        auto *actionLayout = new QHBoxLayout(actionContainer);
+        actionLayout->setContentsMargins(0, 0, 0, 0);
+        actionLayout->setSpacing(5);
+
+        editButton = new QPushButton("Edit");
+        editButton->setObjectName("hoverActionButton");
+        editButton->setCursor(Qt::PointingHandCursor);
+
+        deleteButton = new QPushButton("Delete");
+        deleteButton->setObjectName("hoverDeleteButton");
+        deleteButton->setCursor(Qt::PointingHandCursor);
+
+        actionLayout->addWidget(editButton);
+        actionLayout->addWidget(deleteButton);
+
+        mainLayout->addWidget(actionContainer);
+
+        actionContainer->hide();
+
+        // Action callbacks
+        connect(editButton, &QPushButton::clicked,
+                this, [this]()
+        {
+            if (editCallback)
+            {
+                editCallback();
+            }
+        });
+
+        connect(deleteButton, &QPushButton::clicked,
+                this, [this]()
+        {
+            if (deleteCallback)
+            {
+                deleteCallback();
+            }
+        });
+    }
+
+    void setEditCallback(std::function<void()> callback)
+    {
+        editCallback = std::move(callback);
+    }
+
+    void setDeleteCallback(std::function<void()> callback)
+    {
+        deleteCallback = std::move(callback);
+    }
+
+    void setRowClickedCallback(std::function<void()> callback)
+    {
+        rowClickedCallback = std::move(callback);
+    }
+
+protected:
+    void enterEvent(QEnterEvent *event) override
+    {
+        actionContainer->show();
+        QFrame::enterEvent(event);
+    }
+
+    void leaveEvent(QEvent *event) override
+    {
+        actionContainer->hide();
+        QFrame::leaveEvent(event);
+    }
+
+    void mousePressEvent(QMouseEvent *event) override
+    {
+        if (event->button() == Qt::LeftButton && rowClickedCallback)
+        {
+            rowClickedCallback();
+        }
+
+        QFrame::mousePressEvent(event);
+    }
+
+private:
+    QWidget *actionContainer;
+
+    QPushButton *editButton;
+    QPushButton *deleteButton;
+
+    std::function<void()> editCallback;
+    std::function<void()> deleteCallback;
+    std::function<void()> rowClickedCallback;
+};
 
 RulesPage::RulesPage(QWidget *parent)
     : QWidget(parent)
@@ -160,7 +295,17 @@ RulesPage::RulesPage(QWidget *parent)
     }
 
     // Display the selected preset
-    auto updatePresetDetails = [=, this](int index)
+    updatePresetDetails =
+        std::make_shared<std::function<void(int)>>();
+
+    *updatePresetDetails = [
+        this,
+        rulesList,
+        presetNameLabel,
+        presetDescriptionLabel,
+        addRuleButton,
+        editPresetButton
+    ](int index)
     {
         while (QLayoutItem *item = rulesList->takeAt(0))
         {
@@ -201,8 +346,12 @@ RulesPage::RulesPage(QWidget *parent)
             rulesList->addWidget(emptyLabel);
         }
 
-        for (const OrganizationRule& rule : profile.rules)
+        for (int ruleIndex = 0;
+            ruleIndex < profile.rules.size();
+            ++ruleIndex)
         {
+            const OrganizationRule& rule = profile.rules[ruleIndex];
+
             QStringList criteria;
 
             if (!rule.extensions.isEmpty())
@@ -220,27 +369,108 @@ RulesPage::RulesPage(QWidget *parent)
                 );
             }
 
-            auto *ruleCard = new QFrame();
-            ruleCard->setObjectName("presetRuleCard");
+            const QString ruleDetails = criteria.join("\n");
 
-            auto *ruleLayout = new QVBoxLayout(ruleCard);
-            ruleLayout->setContentsMargins(12, 10, 12, 10);
-            ruleLayout->setSpacing(5);
+            // Built-in rules remain non-editable.
+            if (profile.isBuiltIn)
+            {
+                auto *ruleCard = new QFrame();
+                ruleCard->setObjectName("presetRuleCard");
 
-            auto *ruleName = new QLabel(rule.name);
-            ruleName->setObjectName("presetRuleName");
+                auto *ruleLayout = new QVBoxLayout(ruleCard);
+                ruleLayout->setContentsMargins(12, 10, 12, 10);
+                ruleLayout->setSpacing(5);
 
-            auto *ruleCriteria = new QLabel(
-                criteria.join("\n")
+                auto *ruleName = new QLabel(rule.name);
+                ruleName->setObjectName("presetRuleName");
+
+                auto *ruleCriteria = new QLabel(ruleDetails);
+                ruleCriteria->setObjectName("presetRuleCriteria");
+                ruleCriteria->setWordWrap(true);
+
+                ruleLayout->addWidget(ruleName);
+                ruleLayout->addWidget(ruleCriteria);
+
+                rulesList->addWidget(ruleCard);
+
+                continue;
+            }
+
+            // Custom rules use hover action rows.
+            auto *ruleRow = new HoverActionRow(
+                rule.name,
+                ruleDetails
             );
 
-            ruleCriteria->setObjectName("presetRuleCriteria");
-            ruleCriteria->setWordWrap(true);
+            // Edit rule
+            ruleRow->setEditCallback(
+                [this, index, ruleIndex]()
+                {
+                    if (index >= profiles.size() ||
+                        ruleIndex >= profiles[index].rules.size())
+                    {
+                        return;
+                    }
 
-            ruleLayout->addWidget(ruleName);
-            ruleLayout->addWidget(ruleCriteria);
+                    const OrganizationRule existingRule =
+                        profiles[index].rules[ruleIndex];
 
-            rulesList->addWidget(ruleCard);
+                    RuleDialog dialog(existingRule, this);
+
+                    if (dialog.exec() != QDialog::Accepted)
+                    {
+                        return;
+                    }
+
+                    OrganizationRule updatedRule = dialog.rule();
+
+                    // Preserve the existing enabled state.
+                    updatedRule.enabled = existingRule.enabled;
+
+                    profiles[index].rules[ruleIndex] = updatedRule;
+
+                    if (updatePresetDetails)
+                    {
+                        (*updatePresetDetails)(index);
+                    }
+                                    }
+            );
+
+            // Delete rule
+            ruleRow->setDeleteCallback(
+                [this, index, ruleIndex]()
+                {
+                    if (index >= profiles.size() ||
+                        ruleIndex >= profiles[index].rules.size())
+                    {
+                        return;
+                    }
+
+                    const QString ruleName =
+                        profiles[index].rules[ruleIndex].name;
+
+                    const bool confirmed = ConfirmationDialog::confirm(
+                        this,
+                        "Delete Rule",
+                        "Are you sure you want to delete the rule \"" +
+                            ruleName + "\"?"
+                    );
+
+                    if (!confirmed)
+                    {
+                        return;
+                    }
+
+                    profiles[index].rules.removeAt(ruleIndex);
+
+                    if (updatePresetDetails)
+                    {
+                        (*updatePresetDetails)(index);
+                    }
+                }
+            );
+
+            rulesList->addWidget(ruleRow);
         }
     };
 
@@ -258,7 +488,10 @@ RulesPage::RulesPage(QWidget *parent)
             customList->setCurrentRow(-1);
             customList->blockSignals(false);
 
-            updatePresetDetails(row);
+            if (updatePresetDetails)
+            {
+                (*updatePresetDetails)(row);
+            }
         }
     );
 
@@ -276,14 +509,16 @@ RulesPage::RulesPage(QWidget *parent)
             builtInList->setCurrentRow(-1);
             builtInList->blockSignals(false);
 
-            updatePresetDetails(builtInCount + row);
+            if (updatePresetDetails)
+            {
+                (*updatePresetDetails)(builtInCount + row);
+            }
         }
     );
 
     // Add a rule to the selected custom preset
     connect(addRuleButton, &QPushButton::clicked,
-            this, [this, builtInList, customList, builtInCount,
-                updatePresetDetails]()
+            this, [this, builtInList, customList, builtInCount]()
     {
         const int customRow = customList->currentRow();
 
@@ -311,7 +546,10 @@ RulesPage::RulesPage(QWidget *parent)
 
         profiles[profileIndex].rules.append(newRule);
 
-        updatePresetDetails(profileIndex);
+        if (updatePresetDetails)
+        {
+            (*updatePresetDetails)(profileIndex);
+        }
     });
 
     // Create a custom preset

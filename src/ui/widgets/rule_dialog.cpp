@@ -5,6 +5,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QFrame>
 
 RuleDialog::RuleDialog(QWidget *parent)
     : QDialog(parent),
@@ -12,6 +13,27 @@ RuleDialog::RuleDialog(QWidget *parent)
       keywordsInput(nullptr),
       extensionsInput(nullptr)
 {
+    setupDialog(nullptr);
+}
+
+RuleDialog::RuleDialog(
+    const OrganizationRule& existingRule,
+    QWidget *parent
+)
+    : QDialog(parent),
+      nameInput(nullptr),
+      keywordsInput(nullptr),
+      extensionsInput(nullptr)
+{
+    setupDialog(&existingRule);
+}
+
+void RuleDialog::setupDialog(
+    const OrganizationRule *existingRule
+)
+{
+    const bool editing = existingRule != nullptr;
+
     setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
     setAttribute(Qt::WA_TranslucentBackground);
     setFixedSize(440, 350);
@@ -24,9 +46,12 @@ RuleDialog::RuleDialog(QWidget *parent)
     mainLayout->setContentsMargins(22, 18, 22, 22);
     mainLayout->setSpacing(12);
 
+    // Dialog header
     auto *titleLayout = new QHBoxLayout();
 
-    auto *title = new QLabel("Add Rule");
+    auto *title = new QLabel(
+        editing ? "Edit Rule" : "Add Rule"
+    );
     title->setObjectName("ruleDialogTitle");
 
     auto *closeButton = new QPushButton("×");
@@ -40,6 +65,7 @@ RuleDialog::RuleDialog(QWidget *parent)
 
     mainLayout->addLayout(titleLayout);
 
+    // Rule name
     auto *nameLabel = new QLabel("Rule name *");
     nameLabel->setObjectName("ruleDialogLabel");
 
@@ -51,6 +77,7 @@ RuleDialog::RuleDialog(QWidget *parent)
     mainLayout->addWidget(nameLabel);
     mainLayout->addWidget(nameInput);
 
+    // Filename keywords
     auto *keywordsLabel = new QLabel("Filename keywords");
     keywordsLabel->setObjectName("ruleDialogLabel");
 
@@ -63,6 +90,7 @@ RuleDialog::RuleDialog(QWidget *parent)
     mainLayout->addWidget(keywordsLabel);
     mainLayout->addWidget(keywordsInput);
 
+    // File extensions
     auto *extensionsLabel = new QLabel("File extensions");
     extensionsLabel->setObjectName("ruleDialogLabel");
 
@@ -75,19 +103,34 @@ RuleDialog::RuleDialog(QWidget *parent)
     mainLayout->addWidget(extensionsLabel);
     mainLayout->addWidget(extensionsInput);
 
+    // Populate fields when editing
+    if (editing)
+    {
+        nameInput->setText(existingRule->name);
+        keywordsInput->setText(
+            existingRule->nameKeywords.join(", ")
+        );
+        extensionsInput->setText(
+            existingRule->extensions.join(", ")
+        );
+    }
+
     mainLayout->addStretch();
 
+    // Dialog actions
     auto *actionsLayout = new QHBoxLayout();
     actionsLayout->addStretch();
 
     auto *cancelButton = new QPushButton("Cancel");
     cancelButton->setObjectName("secondaryButton");
 
-    auto *createButton = new QPushButton("Add Rule");
-    createButton->setObjectName("primaryButton");
+    auto *saveButton = new QPushButton(
+        editing ? "Save Changes" : "Add Rule"
+    );
+    saveButton->setObjectName("primaryButton");
 
     actionsLayout->addWidget(cancelButton);
-    actionsLayout->addWidget(createButton);
+    actionsLayout->addWidget(saveButton);
 
     mainLayout->addLayout(actionsLayout);
 
@@ -97,13 +140,22 @@ RuleDialog::RuleDialog(QWidget *parent)
 
     outerLayout->addWidget(surface);
 
-    connect(closeButton, &QPushButton::clicked,
-            this, &QDialog::reject);
+    // Button connections
+    connect(
+        closeButton,
+        &QPushButton::clicked,
+        this,
+        &QDialog::reject
+    );
 
-    connect(cancelButton, &QPushButton::clicked,
-            this, &QDialog::reject);
+    connect(
+        cancelButton,
+        &QPushButton::clicked,
+        this,
+        &QDialog::reject
+    );
 
-    connect(createButton, &QPushButton::clicked, this, [this]()
+    connect(saveButton, &QPushButton::clicked, this, [this]()
     {
         const QStringList keywords =
             keywordsInput->text().split(',', Qt::SkipEmptyParts);
@@ -156,6 +208,7 @@ OrganizationRule RuleDialog::rule() const
 
     newRule.name = nameInput->text().trimmed();
 
+    // Parse filename keywords
     const QStringList keywords =
         keywordsInput->text().split(',', Qt::SkipEmptyParts);
 
@@ -169,6 +222,7 @@ OrganizationRule RuleDialog::rule() const
         }
     }
 
+    // Parse file extensions
     const QStringList extensions =
         extensionsInput->text().split(',', Qt::SkipEmptyParts);
 
