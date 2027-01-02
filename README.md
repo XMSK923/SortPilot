@@ -2,8 +2,6 @@
   <img src="resources/images/logo.png" width="180" alt="SortPilot Logo">
 </p>
 
-<h1 align="center">SortPilot</h1>
-
 <p align="center">
   <strong>Smart file organization. Your files, your control.</strong>
 </p>
@@ -22,7 +20,7 @@ Keeping files organized can become a repetitive and time-consuming task, especia
 
 Rather than forcing users into a fixed folder structure, SortPilot gives them control over how their files should be organized.
 
-## What We Aim to Build
+## How it works
 
 SortPilot is designed to provide a complete file organization workflow:
 
