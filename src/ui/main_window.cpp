@@ -13,11 +13,40 @@
 #include <QHBoxLayout>
 #include <QStackedWidget>
 #include <QDebug>
+#include <QMessageBox>
+#include <QTimer>
+#include <QCoreApplication>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent),
-      pageStack(nullptr)
+      pageStack(nullptr),
+      profileRepository(databaseManager),
+      profileService(profileRepository)
 {
+    // Initialize the application database.
+    QString errorMessage;
+
+    if (!databaseManager.initialize(errorMessage))
+    {
+        QMessageBox::critical(
+            nullptr,
+            "Database Initialization Error",
+            errorMessage
+        );
+
+        // Exit safely after the application event loop starts.
+        QTimer::singleShot(
+            0,
+            QCoreApplication::instance(),
+            []()
+            {
+                QCoreApplication::exit(1);
+            }
+        );
+
+        return;
+    }
+
     setWindowTitle("SortPilot");
     setWindowFlags(Qt::FramelessWindowHint | Qt::Window);
 
@@ -84,7 +113,7 @@ MainWindow::MainWindow(QWidget *parent)
     // Add pages
     auto *mainMenuPage = new MainMenuPage();
     auto *organizationPage = new OrganizationPage();
-    auto *rulesPage = new RulesPage();
+    auto *rulesPage = new RulesPage(profileService);
 
 
     pageStack->addWidget(mainMenuPage);

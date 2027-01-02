@@ -14,5 +14,7 @@ public:
     QSqlDatabase database() const;
 
 private:
+    bool createTables(QString& errorMessage);
+
     QSqlDatabase db;
 };

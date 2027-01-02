@@ -1,6 +1,11 @@
+
 #pragma once
 
 #include <QMainWindow>
+
+#include "database/database_manager.h"
+#include "profiles/profile_repository.h"
+#include "profiles/profile_service.h"
 
 class QStackedWidget;
 
@@ -11,4 +16,8 @@ public:
 
 private:
     QStackedWidget *pageStack;
+
+    DatabaseManager databaseManager;
+    ProfileRepository profileRepository;
+    ProfileService profileService;
 };

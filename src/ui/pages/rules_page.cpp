@@ -1,9 +1,10 @@
 
 #include "rules_page.h"
+
 #include "ui/widgets/preset_dialog.h"
 #include "ui/widgets/rule_dialog.h"
-#include "profiles/built_in_profiles.h"
 #include "ui/widgets/delete_confirmation_dialog.h"
+#include "profiles/profile_service.h"
 
 #include <QFrame>
 #include <QLabel>
@@ -13,11 +14,9 @@
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QStringList>
-#include <QInputDialog>
 #include <QUuid>
 #include <QEnterEvent>
 #include <QMouseEvent>
-#include <QStyle>
 #include <QEvent>
 #include <QMessageBox>
 #include <functional>
@@ -151,8 +150,12 @@ private:
     std::function<void()> rowClickedCallback;
 };
 
-RulesPage::RulesPage(QWidget *parent)
-    : QWidget(parent)
+RulesPage::RulesPage(
+    ProfileService& service,
+    QWidget *parent
+)
+    : QWidget(parent),
+      profileService(service)
 {
     setObjectName("rulesPage");
 
@@ -223,7 +226,6 @@ RulesPage::RulesPage(QWidget *parent)
     deletePresetButton->setCursor(Qt::PointingHandCursor);
     deletePresetButton->setEnabled(false);
 
-
     customHeader->addWidget(customLabel);
     customHeader->addStretch();
     customHeader->addWidget(deletePresetButton);
@@ -238,66 +240,23 @@ RulesPage::RulesPage(QWidget *parent)
     presetsLayout->addLayout(customHeader);
     presetsLayout->addWidget(customList, 1);
 
-    // Load built-in presets
-    profiles = BuiltInProfiles::getAll();
+    // Load built-in and custom presets through the service.
+    profiles = profileService.getAllProfiles();
 
-    const int builtInCount = profiles.size();
+    int builtInCount = 0;
 
-    connect(deletePresetButton, &QPushButton::clicked,
-        this, [=]()
+    for (const OrganizationProfile& profile : profiles)
+    {
+        if (profile.isBuiltIn)
         {
-            const int customRow = customList->currentRow();
-
-            if (customRow < 0)
-                return;
-
-            const int profileIndex = builtInCount + customRow;
-
-            if (profileIndex >= profiles.size() ||
-                profiles[profileIndex].isBuiltIn)
-            {
-                return;
-            }
-
-            const QString profileName = profiles[profileIndex].name;
-
-            const bool confirmed = ConfirmationDialog::confirm(
-                this,
-                "Delete Preset",
-                "Are you sure you want to delete the preset \"" +
-                    profileName + "\" and all its rules?"
-            );
-
-            if (!confirmed)
-                return;
-
-            profiles.removeAt(profileIndex);
-
-            // Prevent intermediate selection changes during deletion.
-            customList->blockSignals(true);
-
-            delete customList->takeItem(customRow);
-
-            customList->setCurrentRow(-1);
-
-            customList->blockSignals(false);
-
-            if (customList->count() > 0)
-            {
-                const int nextRow = qMin(
-                    customRow,
-                    customList->count() - 1
-                );
-
-                customList->setCurrentRow(nextRow);
-            }
-            else
-            {
-                if (updatePresetDetails)
-                    (*updatePresetDetails)(-1);
-            }
+            builtInList->addItem(profile.name);
+            ++builtInCount;
         }
-    );
+        else
+        {
+            customList->addItem(profile.name);
+        }
+    }
 
     // Preset editor panel
     auto *editorPanel = new QFrame();
@@ -330,7 +289,6 @@ RulesPage::RulesPage(QWidget *parent)
     rulesHeaderLayout->addStretch();
     rulesHeaderLayout->addWidget(addRuleButton);
 
-
     auto *rulesList = new QVBoxLayout();
     rulesList->setSpacing(8);
 
@@ -347,13 +305,7 @@ RulesPage::RulesPage(QWidget *parent)
 
     mainLayout->addLayout(contentLayout, 1);
 
-
-    for (const OrganizationProfile& profile : profiles)
-    {
-        builtInList->addItem(profile.name);
-    }
-
-    // Display the selected preset
+    // Display the selected preset.
     updatePresetDetails =
         std::make_shared<std::function<void(int)>>();
 
@@ -403,8 +355,8 @@ RulesPage::RulesPage(QWidget *parent)
         }
 
         for (int ruleIndex = 0;
-            ruleIndex < profile.rules.size();
-            ++ruleIndex)
+             ruleIndex < profile.rules.size();
+             ++ruleIndex)
         {
             const OrganizationRule& rule = profile.rules[ruleIndex];
 
@@ -458,7 +410,7 @@ RulesPage::RulesPage(QWidget *parent)
                 ruleDetails
             );
 
-            // Edit rule
+            // Edit rule.
             ruleRow->setEditCallback(
                 [this, index, ruleIndex]()
                 {
@@ -478,21 +430,41 @@ RulesPage::RulesPage(QWidget *parent)
                         return;
                     }
 
+                    OrganizationProfile updatedProfile =
+                        profiles[index];
+
                     OrganizationRule updatedRule = dialog.rule();
 
                     // Preserve the existing enabled state.
                     updatedRule.enabled = existingRule.enabled;
 
-                    profiles[index].rules[ruleIndex] = updatedRule;
+                    updatedProfile.rules[ruleIndex] = updatedRule;
+
+                    QString errorMessage;
+
+                    if (!profileService.updateProfile(
+                            updatedProfile,
+                            errorMessage))
+                    {
+                        QMessageBox::critical(
+                            this,
+                            "Update Rule Failed",
+                            errorMessage
+                        );
+
+                        return;
+                    }
+
+                    profiles[index] = updatedProfile;
 
                     if (updatePresetDetails)
                     {
                         (*updatePresetDetails)(index);
                     }
-                                    }
+                }
             );
 
-            // Delete rule
+            // Delete rule.
             ruleRow->setDeleteCallback(
                 [this, index, ruleIndex]()
                 {
@@ -517,7 +489,27 @@ RulesPage::RulesPage(QWidget *parent)
                         return;
                     }
 
-                    profiles[index].rules.removeAt(ruleIndex);
+                    OrganizationProfile updatedProfile =
+                        profiles[index];
+
+                    updatedProfile.rules.removeAt(ruleIndex);
+
+                    QString errorMessage;
+
+                    if (!profileService.updateProfile(
+                            updatedProfile,
+                            errorMessage))
+                    {
+                        QMessageBox::critical(
+                            this,
+                            "Delete Rule Failed",
+                            errorMessage
+                        );
+
+                        return;
+                    }
+
+                    profiles[index] = updatedProfile;
 
                     if (updatePresetDetails)
                     {
@@ -530,53 +522,134 @@ RulesPage::RulesPage(QWidget *parent)
         }
     };
 
-    // Built-in preset selection
+    // Delete a custom preset.
+    connect(deletePresetButton, &QPushButton::clicked,
+            this, [this, customList, builtInCount]()
+    {
+        const int customRow = customList->currentRow();
+
+        if (customRow < 0)
+        {
+            return;
+        }
+
+        const int profileIndex = builtInCount + customRow;
+
+        if (profileIndex >= profiles.size() ||
+            profiles[profileIndex].isBuiltIn)
+        {
+            return;
+        }
+
+        const QString profileId = profiles[profileIndex].id;
+        const QString profileName = profiles[profileIndex].name;
+
+        const bool confirmed = ConfirmationDialog::confirm(
+            this,
+            "Delete Preset",
+            "Are you sure you want to delete the preset \"" +
+                profileName + "\" and all its rules?"
+        );
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        QString errorMessage;
+
+        if (!profileService.deleteProfile(profileId, errorMessage))
+        {
+            QMessageBox::critical(
+                this,
+                "Delete Preset Failed",
+                errorMessage
+            );
+
+            return;
+        }
+
+        profiles.removeAt(profileIndex);
+
+        // Prevent intermediate selection changes during deletion.
+        customList->blockSignals(true);
+
+        delete customList->takeItem(customRow);
+
+        customList->setCurrentRow(-1);
+
+        customList->blockSignals(false);
+
+        if (customList->count() > 0)
+        {
+            const int nextRow = qMin(
+                customRow,
+                customList->count() - 1
+            );
+
+            customList->setCurrentRow(nextRow);
+        }
+        else
+        {
+            if (updatePresetDetails)
+            {
+                (*updatePresetDetails)(-1);
+            }
+        }
+    });
+
+    // Built-in preset selection.
     connect(
         builtInList,
         &QListWidget::currentRowChanged,
         this,
-        [=](int row)
+        [this, customList](int row)
         {
             if (row < 0)
+            {
                 return;
+            }
 
             customList->blockSignals(true);
             customList->setCurrentRow(-1);
             customList->blockSignals(false);
 
-            if (updatePresetDetails)
+            if (this->updatePresetDetails)
             {
-                (*updatePresetDetails)(row);
+                (*this->updatePresetDetails)(row);
             }
         }
     );
 
-    // Custom preset selection
-   connect(
+    // Custom preset selection.
+    connect(
         customList,
         &QListWidget::currentRowChanged,
         this,
-        [=](int row)
+        [this, builtInList, builtInCount,
+         deletePresetButton](int row)
         {
             deletePresetButton->setEnabled(row >= 0);
 
             if (row < 0)
+            {
                 return;
+            }
 
             builtInList->blockSignals(true);
             builtInList->setCurrentRow(-1);
             builtInList->blockSignals(false);
 
-            if (updatePresetDetails)
+            if (this->updatePresetDetails)
             {
-                (*updatePresetDetails)(builtInCount + row);
+                (*this->updatePresetDetails)(builtInCount + row);
             }
         }
     );
 
-    // Add a rule to the selected custom preset
+    // Add a rule to the selected custom preset.
     connect(addRuleButton, &QPushButton::clicked,
-            this, [this, builtInList, customList, builtInCount]()
+            this, [this, customList, builtInCount]()
     {
         const int customRow = customList->currentRow();
 
@@ -600,9 +673,27 @@ RulesPage::RulesPage(QWidget *parent)
             return;
         }
 
-        OrganizationRule newRule = dialog.rule();
+        OrganizationProfile updatedProfile =
+            profiles[profileIndex];
 
-        profiles[profileIndex].rules.append(newRule);
+        updatedProfile.rules.append(dialog.rule());
+
+        QString errorMessage;
+
+        if (!profileService.updateProfile(
+                updatedProfile,
+                errorMessage))
+        {
+            QMessageBox::critical(
+                this,
+                "Add Rule Failed",
+                errorMessage
+            );
+
+            return;
+        }
+
+        profiles[profileIndex] = updatedProfile;
 
         if (updatePresetDetails)
         {
@@ -610,8 +701,7 @@ RulesPage::RulesPage(QWidget *parent)
         }
     });
 
-    
-    // Create a custom preset
+    // Create a custom preset.
     connect(newPresetButton, &QPushButton::clicked,
             this, [this, customList]()
     {
@@ -632,20 +722,32 @@ RulesPage::RulesPage(QWidget *parent)
         profile.description = dialog.presetDescription();
         profile.isBuiltIn = false;
 
+        QString errorMessage;
+
+        if (!profileService.createProfile(profile, errorMessage))
+        {
+            QMessageBox::critical(
+                this,
+                "Create Preset Failed",
+                errorMessage
+            );
+
+            return;
+        }
+
         profiles.append(profile);
 
         customList->addItem(profile.name);
         customList->setCurrentRow(customList->count() - 1);
     });
 
-
-    // Select the first built-in preset
-    if (!profiles.isEmpty())
+    // Select the first built-in preset.
+    if (builtInList->count() > 0)
     {
         builtInList->setCurrentRow(0);
     }
 
-    // Back navigation
+    // Back navigation.
     connect(
         backButton,
         &QPushButton::clicked,
